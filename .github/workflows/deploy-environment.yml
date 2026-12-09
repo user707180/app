@@ -1,0 +1,72 @@
+name: Deploy environment
+
+on:
+  workflow_call:
+    inputs:
+      environment:
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    # Secrets and variables come from this environment, so staging and
+    # production can never mix credentials.
+    environment: ${{ inputs.environment }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: deploy # only deploy.sh is needed
+          persist-credentials: false
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: release
+
+      - name: Set up SSH
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/id_deploy
+          chmod 600 ~/.ssh/id_deploy
+          printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
+
+      - name: Upload and activate release
+        env:
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_USER: ${{ secrets.SSH_USER }}
+          SSH_PORT: ${{ secrets.SSH_PORT }}
+          DEPLOY_PATH: ${{ vars.DEPLOY_PATH }}
+          API_BASE_URL: ${{ vars.API_BASE_URL }}
+        run: |
+          RELEASE="$(date -u +%Y%m%d%H%M%S)-${GITHUB_SHA::7}"
+          ssh_cmd=(ssh -i "$HOME/.ssh/id_deploy" -p "${SSH_PORT:-22}" -o BatchMode=yes "$SSH_USER@$SSH_HOST")
+
+          "${ssh_cmd[@]}" "mkdir -p '$DEPLOY_PATH'"
+          "${ssh_cmd[@]}" "cat > '$DEPLOY_PATH/$RELEASE.tar.gz'" < release.tar.gz
+          "${ssh_cmd[@]}" "bash -s -- '$DEPLOY_PATH' '$RELEASE' '$API_BASE_URL'" < deploy/deploy.sh
+
+      - name: Smoke test
+        env:
+          APP_URL: ${{ vars.APP_URL }}
+          API_BASE_URL: ${{ vars.API_BASE_URL }}
+        run: |
+          # Proves the NEW release is live (commit SHA) and has the right API URL.
+          fetch() { curl --fail --silent --show-error "$APP_URL/$1?ts=$(date +%s)"; }
+          for attempt in 1 2 3 4 5 6; do
+            version="$(fetch version.json || true)"
+            config="$(fetch config.json || true)"
+            if [[ "$version" == *"$GITHUB_SHA"* && "$config" == *"$API_BASE_URL"* ]]; then
+              echo "Smoke test passed"
+              exit 0
+            fi
+            echo "Attempt $attempt/6 not ready yet; retrying in 10s"
+            sleep 10
+          done
+          echo "::error::Smoke test failed for $APP_URL"
+          exit 1
