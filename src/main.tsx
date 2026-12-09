@@ -1,21 +1,28 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import "./index.css";
+import { initApiClient } from "./api/client";
 import App from "./App";
+import { AuthProvider } from "./auth/AuthProvider";
 import { loadConfig } from "./config";
+import { ThemeProvider } from "./theme/ThemeProvider";
 
 const root = createRoot(document.getElementById("root")!);
 
-// Render only once the config is known. If it can't be loaded, show a clear
-// message instead of a blank page.
 loadConfig()
-  .then((config) =>
+  .then((config) => {
+    // The API client needs the base URL, so it starts only after config loads.
+    initApiClient(config.apiBaseUrl);
     root.render(
       <StrictMode>
-        <App apiBaseUrl={config.apiBaseUrl} />
+        <ThemeProvider>
+          <AuthProvider>
+            <App />
+          </AuthProvider>
+        </ThemeProvider>
       </StrictMode>,
-    ),
-  )
+    );
+  })
   .catch((error: unknown) =>
     root.render(
       <p className="p-6 text-red-600">
