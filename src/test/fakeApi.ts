@@ -42,3 +42,10 @@ export function installFakeApi(handlers: Record<string, FakeHandler>): void {
 
   client.defaults.adapter = adapter;
 }
+
+/** The parsed JSON body of a request (Axios has already turned it into a string). */
+export function jsonBody(config: InternalAxiosRequestConfig): unknown {
+  return typeof config.data === "string"
+    ? (JSON.parse(config.data) as unknown)
+    : config.data;
+}

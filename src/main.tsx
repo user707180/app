@@ -1,13 +1,16 @@
+import { QueryClientProvider } from "@tanstack/react-query";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import "./index.css";
 import { initApiClient } from "./api/client";
+import { createQueryClient } from "./api/queryClient";
 import App from "./App";
 import { AuthProvider } from "./auth/AuthProvider";
 import { loadConfig } from "./config";
 import { ThemeProvider } from "./theme/ThemeProvider";
 
 const root = createRoot(document.getElementById("root")!);
+const queryClient = createQueryClient();
 
 loadConfig()
   .then((config) => {
@@ -15,11 +18,13 @@ loadConfig()
     initApiClient(config.apiBaseUrl);
     root.render(
       <StrictMode>
-        <ThemeProvider>
-          <AuthProvider>
-            <App />
-          </AuthProvider>
-        </ThemeProvider>
+        <QueryClientProvider client={queryClient}>
+          <ThemeProvider>
+            <AuthProvider>
+              <App />
+            </AuthProvider>
+          </ThemeProvider>
+        </QueryClientProvider>
       </StrictMode>,
     );
   })
