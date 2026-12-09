@@ -20,8 +20,10 @@ import {
   type SignOutReason,
 } from "./authContext";
 import { clearToken, getToken, setToken } from "./tokenStorage";
+import { useQueryClient } from "@tanstack/react-query";
 
 export function AuthProvider({ children }: { children: ReactNode }) {
+  const queryClient = useQueryClient();
   const [user, setUser] = useState<User | null>(null);
   // With a stored token we must ask the API who we are before deciding.
   const [status, setStatus] = useState<AuthStatus>(() =>
@@ -32,12 +34,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // A 401 anywhere in the app ends the session (the client already cleared the token).
   useEffect(() => {
     setUnauthorizedHandler(() => {
+      queryClient.clear();
       setUser(null);
       setStatus("unauthenticated");
       setSignOutReason("expired");
     });
     return () => setUnauthorizedHandler(null);
-  }, []);
+  }, [queryClient]);
 
   // On first load, restore the session from the stored token.
   useEffect(() => {
@@ -90,12 +93,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       // The token may already be invalid; we log out locally regardless.
     }
     clearToken();
+    queryClient.clear();
     setUser(null);
     setStatus("unauthenticated");
-    // Set last on purpose: if /logout itself returned 401, the handler above
-    // said "expired", but the user asked to log out, so "manual" wins.
     setSignOutReason("manual");
-  }, []);
+  }, [queryClient]);
 
   const value = useMemo<AuthContextValue>(
     () => ({ status, user, signOutReason, login, register, logout }),

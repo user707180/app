@@ -70,3 +70,11 @@ export interface RegisterPayload {
   password: string;
   password_confirmation: string;
 }
+
+/** What the create and edit forms send (PATCH takes any subset). */
+export interface ProjectInput {
+  name: string;
+  description: string | null;
+  /** The slug. */
+  url: string;
+}
