@@ -1,0 +1,32 @@
+Options -Indexes
+DirectoryIndex index.html
+
+# --- Single-page-app fallback --------------------------------------------
+# Unknown paths serve index.html so deep links and refreshes work, but
+# NOT for /assets/*: a missing hashed file must return a real 404, not an
+# HTML page the browser would try to run as JavaScript.
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  RewriteRule ^index\.html$ - [L]
+  RewriteCond %{REQUEST_URI} !^/assets/
+  RewriteCond %{REQUEST_FILENAME} !-f
+  RewriteCond %{REQUEST_FILENAME} !-d
+  RewriteRule . /index.html [L]
+</IfModule>
+
+<IfModule mod_headers.c>
+  # Hashed build files never change, so cache them for a year...
+  <If "%{REQUEST_URI} =~ m#^/assets/#">
+    Header set Cache-Control "public, max-age=31536000, immutable"
+  </If>
+  # ...but these must be re-checked every time, so a new release (and a new
+  # API URL) is picked up immediately.
+  <FilesMatch "^(index\.html|config\.json|version\.json)$">
+    Header set Cache-Control "no-cache"
+  </FilesMatch>
+
+  Header set X-Content-Type-Options "nosniff"
+  Header set X-Frame-Options "DENY"
+  Header set Referrer-Policy "strict-origin-when-cross-origin"
+  Header set X-Robots-Tag "noindex, nofollow"
+</IfModule>

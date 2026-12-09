@@ -1,0 +1,60 @@
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+
+# One deploy at a time; a newer push waits instead of cancelling a running one.
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  ci:
+    uses: ./.github/workflows/ci.yml
+
+  # Build ONCE. The same artifact goes to staging, then production.
+  build:
+    needs: ci
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+
+      - name: Stamp the build with its commit
+        run: printf '{"version":"%s"}\n' "$GITHUB_SHA" > dist/version.json
+
+      - name: Package release
+        # "-C dist ." keeps dotfiles such as .htaccess
+        run: tar -czf "$RUNNER_TEMP/release.tar.gz" -C dist .
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: release
+          path: ${{ runner.temp }}/release.tar.gz
+
+  deploy-staging:
+    needs: build
+    uses: ./.github/workflows/deploy-environment.yml
+    with:
+      environment: staging
+    secrets: inherit
+
+  # The "production" environment has you as required reviewer, so this job
+  # pauses until you click Approve.
+  deploy-production:
+    needs: deploy-staging
+    uses: ./.github/workflows/deploy-environment.yml
+    with:
+      environment: production
+    secrets: inherit
