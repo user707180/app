@@ -1,6 +1,7 @@
 import { useState } from "react";
-import { Link, Navigate } from "react-router";
+import { Link, useLocation } from "react-router";
 import { getApiErrorInfo, type ApiErrorInfo } from "../api/errors";
+import { readExpiredFlag } from "../auth/routing";
 import { useAuth } from "../auth/useAuth";
 import { AuthLayout } from "../components/AuthLayout";
 import { Button } from "../components/Button";
@@ -8,20 +9,22 @@ import { FormAlert } from "../components/FormAlert";
 import { TextField } from "../components/TextField";
 
 export default function LoginPage() {
-  const { status, login } = useAuth();
+  const { login } = useAuth();
+  const location = useLocation();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<ApiErrorInfo | null>(null);
 
-  // Already signed in (or just signed in): leave this page.
-  if (status === "authenticated") return <Navigate to="/" replace />;
+  // Set by RequireAuth when the API rejected the user's token.
+  const sessionExpired = readExpiredFlag(location.state);
 
   async function handleSubmit(event: { preventDefault: () => void }) {
     event.preventDefault();
     setSubmitting(true);
     setError(null);
     try {
+      // On success GuestOnly notices the new session and redirects.
       await login({ email, password });
     } catch (caught) {
       setError(getApiErrorInfo(caught));
@@ -38,6 +41,9 @@ export default function LoginPage() {
   return (
     <AuthLayout title="Log in" subtitle="Sign in to manage your projects.">
       <form onSubmit={handleSubmit} className="space-y-4">
+        {sessionExpired && !error && (
+          <FormAlert message="Your session has expired. Please log in again." />
+        )}
         {showAlert && <FormAlert message={error.message} />}
         <TextField
           label="Email"
