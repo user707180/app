@@ -1,22 +1,20 @@
 import { useState } from "react";
-import { Link, Navigate } from "react-router";
 import { getApiErrorInfo, type ApiErrorInfo } from "../api/errors";
 import { useAuth } from "../auth/useAuth";
 import { AuthLayout } from "../components/AuthLayout";
 import { Button } from "../components/Button";
 import { FormAlert } from "../components/FormAlert";
 import { TextField } from "../components/TextField";
+import { Link } from "react-router";
 
 export default function RegisterPage() {
-  const { status, register } = useAuth();
+  const { register } = useAuth();
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [passwordConfirmation, setPasswordConfirmation] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<ApiErrorInfo | null>(null);
-
-  if (status === "authenticated") return <Navigate to="/" replace />;
 
   async function handleSubmit(event: { preventDefault: () => void }) {
     event.preventDefault();

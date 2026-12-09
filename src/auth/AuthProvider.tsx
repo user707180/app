@@ -17,6 +17,7 @@ import {
   AuthContext,
   type AuthContextValue,
   type AuthStatus,
+  type SignOutReason,
 } from "./authContext";
 import { clearToken, getToken, setToken } from "./tokenStorage";
 
@@ -26,12 +27,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [status, setStatus] = useState<AuthStatus>(() =>
     getToken() ? "loading" : "unauthenticated",
   );
+  const [signOutReason, setSignOutReason] = useState<SignOutReason>(null);
 
   // A 401 anywhere in the app ends the session (the client already cleared the token).
   useEffect(() => {
     setUnauthorizedHandler(() => {
       setUser(null);
       setStatus("unauthenticated");
+      setSignOutReason("expired");
     });
     return () => setUnauthorizedHandler(null);
   }, []);
@@ -47,8 +50,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setStatus("authenticated");
       })
       .catch(() => {
-        // A 401 is handled by the client. Any other failure (e.g. offline)
-        // just shows the login page and keeps the stored token.
+        // A 401 is handled by the client above (and sets the reason). Any
+        // other failure (e.g. offline) just shows the login page and keeps the token.
         if (!cancelled) setStatus("unauthenticated");
       });
     return () => {
@@ -60,6 +63,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setToken(token);
     setUser(nextUser);
     setStatus("authenticated");
+    setSignOutReason(null);
     return nextUser;
   }, []);
 
@@ -88,11 +92,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     clearToken();
     setUser(null);
     setStatus("unauthenticated");
+    // Set last on purpose: if /logout itself returned 401, the handler above
+    // said "expired", but the user asked to log out, so "manual" wins.
+    setSignOutReason("manual");
   }, []);
 
   const value = useMemo<AuthContextValue>(
-    () => ({ status, user, login, register, logout }),
-    [status, user, login, register, logout],
+    () => ({ status, user, signOutReason, login, register, logout }),
+    [status, user, signOutReason, login, register, logout],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

@@ -1,0 +1,37 @@
+import { Navigate, Route, Routes } from "react-router";
+import { GuestOnly } from "./auth/GuestOnly";
+import { RequireAdmin } from "./auth/RequireAdmin";
+import { RequireAuth } from "./auth/RequireAuth";
+import { AdminLayout } from "./layouts/AdminLayout";
+import HomeRedirect from "./pages/HomeRedirect";
+import LoginPage from "./pages/LoginPage";
+import ProjectsPage from "./pages/ProjectsPage";
+import RegisterPage from "./pages/RegisterPage";
+import WelcomePage from "./pages/WelcomePage";
+
+export function AppRoutes() {
+  return (
+    <Routes>
+      {/* Signed-out visitors only */}
+      <Route element={<GuestOnly />}>
+        <Route path="/login" element={<LoginPage />} />
+        <Route path="/register" element={<RegisterPage />} />
+      </Route>
+
+      {/* Everything below needs a signed-in user */}
+      <Route element={<RequireAuth />}>
+        <Route path="/" element={<HomeRedirect />} />
+        <Route path="/welcome" element={<WelcomePage />} />
+
+        {/* ...and the admin area needs the admin role */}
+        <Route element={<RequireAdmin />}>
+          <Route element={<AdminLayout />}>
+            <Route path="/projects" element={<ProjectsPage />} />
+          </Route>
+        </Route>
+      </Route>
+
+      <Route path="*" element={<Navigate to="/" replace />} />
+    </Routes>
+  );
+}
