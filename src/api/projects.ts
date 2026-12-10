@@ -81,3 +81,23 @@ export async function uploadProjectFile(
   );
   return data.data;
 }
+
+/** Moves one file to another position (0 = preview). */
+export async function moveProjectFile(
+  url: string,
+  fileId: number,
+  position: number,
+): Promise<ProjectFile> {
+  const { data } = await apiClient().patch<DataResponse<ProjectFile>>(
+    `${path(url)}/files/${fileId}`,
+    { position }, // the key must be present, even for 0
+  );
+  return data.data;
+}
+
+export async function deleteProjectFile(
+  url: string,
+  fileId: number,
+): Promise<void> {
+  await apiClient().delete(`${path(url)}/files/${fileId}`);
+}

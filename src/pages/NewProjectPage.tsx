@@ -2,8 +2,10 @@ import { useNavigate } from "react-router";
 import { BackLink } from "../components/BackLink";
 import { ProjectForm } from "../projects/ProjectForm";
 import { useCreateProject } from "../projects/queries";
+import { useDocumentTitle } from "../hooks/useDocumentTitle";
 
 export default function NewProjectPage() {
+  useDocumentTitle("New project");
   const navigate = useNavigate();
   const create = useCreateProject();
 

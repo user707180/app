@@ -6,8 +6,10 @@ import { Button } from "../components/Button";
 import { FormAlert } from "../components/FormAlert";
 import { TextField } from "../components/TextField";
 import { Link } from "react-router";
+import { useDocumentTitle } from "../hooks/useDocumentTitle";
 
 export default function RegisterPage() {
+  useDocumentTitle("Create account");
   const { register } = useAuth();
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");

@@ -1,73 +1,52 @@
-# React + TypeScript + Vite
+# Project manager
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+A private admin tool for a designer to manage showcase projects and their images.
+It's the frontend for a Laravel REST API (Sanctum bearer tokens): sign in,
+create projects, and fill numbered image slots (12 per slide) by dragging,
+clicking or choosing files.
 
-Currently, two official plugins are available:
+**Live:** https://app.mydomain.com · **Staging:** https://staging-app.mydomain.com
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## Features
 
-## React Compiler
+- Login and registration; admins get the project tools, other users a welcome page
+- Compact, paginated project list with create, edit and delete
+- Slug generated from the name, editable, with a warning about links
+- Slot grid: slides of 12, a separate preview area, "+ Add slide"
+- Batch upload with validation, progress, retry and cancel; images are never altered
+- Drag, click or type to place images; swap, replace and delete uploaded ones
+- Light, dark or system theme; usable on touch screens; keyboard accessible
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## Stack
 
-## Expanding the ESLint configuration
+Vite · React · TypeScript · Tailwind CSS · React Router · TanStack Query · Axios ·
+dnd-kit · Vitest and Testing Library · GitHub Actions
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
+## Development
 
-```js
-export default defineConfig([
-  globalIgnores(["dist"]),
-  {
-    files: ["**/*.{ts,tsx}"],
-    extends: [
-      // Other configs...
+    nvm use            # Node version from .nvmrc
+    npm ci
+    npm run dev        # talks to the STAGING API (see .env.development)
 
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
+    npm test           # unit and integration tests
+    npm run lint && npm run typecheck && npm run format:check
 
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ["./tsconfig.node.json", "./tsconfig.app.json"],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-]);
-```
+## How it is built and shipped
 
-You can also install [eslint-plugin-react-x](https://npmx.dev/package/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://npmx.dev/package/eslint-plugin-react-dom) for React-specific lint rules:
+- **One build for every environment.** The API URL is not baked in: the app reads
+  `/config.json` at startup, and the deploy script writes it per environment.
+- **Pipeline** (`.github/workflows`): pull requests run format, lint, types, tests
+  and build. Merging to `main` builds once, deploys to staging automatically, then
+  waits for manual approval before deploying the same artifact to production.
+- **Releases** go to `releases/<timestamp>-<sha>` on the host and are activated by
+  an atomic symlink switch; the five newest are kept, so a rollback is one `ln -sfn`.
+- A smoke test confirms the new commit and API URL are live after every deploy.
 
-```js
-// eslint.config.js
-import reactX from "eslint-plugin-react-x";
-import reactDom from "eslint-plugin-react-dom";
+## Project layout
 
-export default defineConfig([
-  globalIgnores(["dist"]),
-  {
-    files: ["**/*.{ts,tsx}"],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs["recommended-typescript"],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ["./tsconfig.node.json", "./tsconfig.app.json"],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-]);
-```
+    src/api        typed API client, error handling, requests
+    src/auth       session state, route guards, token storage
+    src/projects   project pages' building blocks, slot layout rules, image actions
+    src/uploads    validation, upload queue and its state machine
+    src/theme      light / dark / system
+    deploy/        server-side deploy script

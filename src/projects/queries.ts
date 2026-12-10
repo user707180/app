@@ -110,3 +110,15 @@ export function addFileToProjectCache(
     return { ...old, files: sortFiles([...old.files, file]) };
   });
 }
+
+export function removeFileFromProjectCache(
+  queryClient: QueryClient,
+  projectUrl: string,
+  fileId: number,
+): void {
+  queryClient.setQueryData<Project>(projectKeys.detail(projectUrl), (old) =>
+    old
+      ? { ...old, files: old.files.filter((file) => file.id !== fileId) }
+      : old,
+  );
+}

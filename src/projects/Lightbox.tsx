@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, type KeyboardEvent } from "react";
 import type { ProjectFile } from "../api/types";
 import { Button } from "../components/Button";
 import { useModal } from "../components/useModal";
+import { ImageActions, type FileActions } from "./ImageActions";
 import { describePosition } from "./slots";
 import { formatFileSize } from "./utils";
 
@@ -10,6 +11,9 @@ interface LightboxProps {
   index: number;
   onIndexChange: (index: number) => void;
   onClose: () => void;
+  /** Every image in the project, so a move can tell whether the target is taken. */
+  allFiles: readonly ProjectFile[];
+  actions: FileActions;
 }
 
 export function Lightbox({
@@ -17,6 +21,8 @@ export function Lightbox({
   index,
   onIndexChange,
   onClose,
+  allFiles,
+  actions,
 }: LightboxProps) {
   const titleId = useId();
   const closeRef = useRef<HTMLButtonElement>(null);
@@ -44,6 +50,8 @@ export function Lightbox({
 
   function handleKeyDown(event: KeyboardEvent<HTMLElement>) {
     onKeyDown(event);
+    // Arrow keys move the caret while typing a slot number; they must not flip images.
+    if (event.target instanceof HTMLInputElement) return;
     if (event.key === "ArrowLeft" && hasPrevious) onIndexChange(index - 1);
     if (event.key === "ArrowRight" && hasNext) onIndexChange(index + 1);
   }
@@ -62,7 +70,7 @@ export function Lightbox({
         aria-modal="true"
         aria-labelledby={titleId}
         tabIndex={-1}
-        className="motion-safe:animate-fade-in flex max-h-full w-full max-w-4xl flex-col gap-3 rounded-lg border border-neutral-200 bg-white p-4 shadow-xl outline-none dark:border-neutral-800 dark:bg-neutral-900"
+        className="motion-safe:animate-fade-in flex max-h-full w-full max-w-4xl flex-col gap-3 overflow-y-auto rounded-lg border border-neutral-200 bg-white p-4 shadow-xl outline-none dark:border-neutral-800 dark:bg-neutral-900"
       >
         <div className="flex items-start justify-between gap-4">
           <div className="min-w-0">
@@ -85,9 +93,17 @@ export function Lightbox({
             key={file.id}
             src={file.url}
             alt={file.original_name}
-            className="max-h-[70vh] w-auto max-w-full object-contain"
+            className="max-h-[50vh] w-auto max-w-full object-contain"
           />
         </div>
+
+        {/* key: typed text and error messages belong to ONE image */}
+        <ImageActions
+          key={file.id}
+          file={file}
+          allFiles={allFiles}
+          actions={actions}
+        />
 
         <div className="flex items-center justify-between gap-4">
           <div className="flex gap-2">

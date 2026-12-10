@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import type { ProjectFile } from "../api/types";
 import { Button } from "../components/Button";
 import type { StagedFile } from "../uploads/staged";
+import type { FileActions } from "./ImageActions";
 import { Lightbox } from "./Lightbox";
 import { SlotTile } from "./SlotTile";
 import { SLOT_GRID } from "./slotStyles";
@@ -26,6 +27,10 @@ interface SlotGridProps {
   armed: boolean;
   onPlace: (position: number) => void;
   onUnassign: (id: string) => void;
+  /** Move, replace and delete, offered in the viewer. */
+  actions: FileActions;
+  /** True right after a drag ends, so the drop doesn't also count as a click. */
+  shouldIgnoreOpen: () => boolean;
 }
 
 interface Interaction {
@@ -53,6 +58,8 @@ export function SlotGrid({
   armed,
   onPlace,
   onUnassign,
+  actions,
+  shouldIgnoreOpen,
 }: SlotGridProps) {
   // How many slides the user asked to see. It can only extend the grid.
   const [minSlides, setMinSlides] = useState(0);
@@ -81,9 +88,21 @@ export function SlotGrid({
   const interaction: Interaction = {
     pending,
     armed,
-    onOpen: (file) => setOpenId(file.id),
+    onOpen: (file) => {
+      if (!shouldIgnoreOpen()) setOpenId(file.id);
+    },
     onPlace,
     onUnassign,
+  };
+
+  // After a replacement the viewer should show the NEW image, not close.
+  const lightboxActions: FileActions = {
+    ...actions,
+    onReplace: async (file, replacement) => {
+      const saved = await actions.onReplace(file, replacement);
+      setOpenId(saved.id);
+      return saved;
+    },
   };
 
   return (
@@ -120,6 +139,7 @@ export function SlotGrid({
             {layout.overflow.map((file) => (
               <SlotTile
                 key={file.id}
+                position={file.position}
                 badge={String(file.position)}
                 name={`Position ${file.position}`}
                 files={[file]}
@@ -136,6 +156,8 @@ export function SlotGrid({
           index={openIndex}
           onIndexChange={(next) => setOpenId(images[next]?.id ?? null)}
           onClose={() => setOpenId(null)}
+          allFiles={files}
+          actions={lightboxActions}
         />
       )}
     </div>
@@ -162,6 +184,7 @@ function PreviewSection({
         {files.map((file) => (
           <SlotTile
             key={file.id}
+            position={0}
             badge="Preview"
             name="Preview"
             files={[file]}
@@ -228,6 +251,7 @@ function SlideSection({
             return (
               <SlotTile
                 key={slot.position}
+                position={slot.position}
                 badge={badge}
                 name={name}
                 files={slot.files}
