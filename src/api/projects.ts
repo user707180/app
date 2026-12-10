@@ -4,6 +4,7 @@ import type {
   PaginatedResponse,
   Project,
   ProjectInput,
+  ProjectFile,
 } from "./types";
 
 // Slugs are letters and digits only, but encode anyway: never trust a URL segment.
@@ -47,4 +48,36 @@ export async function updateProject(
 
 export async function deleteProject(url: string): Promise<void> {
   await apiClient().delete(path(url));
+}
+
+export interface UploadOptions {
+  signal?: AbortSignal;
+  /** 0 to 100, as the browser sends the file. */
+  onProgress?: (percent: number) => void;
+}
+
+/** One file per request, as the API requires. */
+export async function uploadProjectFile(
+  url: string,
+  file: File,
+  position: number,
+  options: UploadOptions = {},
+): Promise<ProjectFile> {
+  const form = new FormData();
+  form.append("file", file);
+  form.append("position", String(position));
+
+  // No Content-Type header: the browser adds the multipart boundary itself.
+  const { data } = await apiClient().post<DataResponse<ProjectFile>>(
+    `${path(url)}/files`,
+    form,
+    {
+      signal: options.signal,
+      onUploadProgress: (event) => {
+        if (event.progress !== undefined)
+          options.onProgress?.(Math.round(event.progress * 100));
+      },
+    },
+  );
+  return data.data;
 }

@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import type { ProjectFile } from "../api/types";
 import { Button } from "../components/Button";
+import type { StagedFile } from "../uploads/staged";
 import { Lightbox } from "./Lightbox";
 import { SlotTile } from "./SlotTile";
 import { SLOT_GRID } from "./slotStyles";
@@ -8,27 +9,82 @@ import {
   buildSlotLayout,
   flattenLayout,
   MAX_SLIDES,
+  MAX_SLOT_POSITION,
   SLOTS_PER_SLIDE,
+  slideCountForPosition,
   type Slide,
 } from "./slots";
+import { EmptySlotTile, PendingTile } from "./UploadTiles";
 
 type OpenHandler = (file: ProjectFile) => void;
 
-export function SlotGrid({ files }: { files: ProjectFile[] }) {
-  // How many slides the user asked to see. It can only extend the grid; the
-  // layout still shows every slide that holds images.
+interface SlotGridProps {
+  files: ProjectFile[];
+  /** Everything in the upload tray; the grid shows the ones that have a slot. */
+  staged: StagedFile[];
+  /** An image is selected and waiting for a slot. */
+  armed: boolean;
+  onPlace: (position: number) => void;
+  onUnassign: (id: string) => void;
+}
+
+interface Interaction {
+  pending: Map<number, StagedFile[]>;
+  armed: boolean;
+  onOpen: OpenHandler;
+  onPlace: (position: number) => void;
+  onUnassign: (id: string) => void;
+}
+
+function groupByPosition(
+  staged: readonly StagedFile[],
+): Map<number, StagedFile[]> {
+  const grouped = new Map<number, StagedFile[]>();
+  for (const item of staged) {
+    if (item.position === null) continue;
+    grouped.set(item.position, [...(grouped.get(item.position) ?? []), item]);
+  }
+  return grouped;
+}
+
+export function SlotGrid({
+  files,
+  staged,
+  armed,
+  onPlace,
+  onUnassign,
+}: SlotGridProps) {
+  // How many slides the user asked to see. It can only extend the grid.
   const [minSlides, setMinSlides] = useState(0);
   const [openId, setOpenId] = useState<number | null>(null);
 
-  const layout = useMemo(
-    () => buildSlotLayout(files, minSlides),
-    [files, minSlides],
-  );
+  const pending = useMemo(() => groupByPosition(staged), [staged]);
+
+  // An image placed in slot 14 needs slide 2 to be visible, so the grid
+  // grows to show every slide that holds an uploaded OR pending image.
+  const layout = useMemo(() => {
+    let highestPending = 0;
+    for (const position of pending.keys()) {
+      if (position <= MAX_SLOT_POSITION)
+        highestPending = Math.max(highestPending, position);
+    }
+    return buildSlotLayout(
+      files,
+      Math.max(minSlides, slideCountForPosition(highestPending)),
+    );
+  }, [files, pending, minSlides]);
+
   const images = useMemo(() => flattenLayout(layout), [layout]);
   const openIndex =
     openId === null ? -1 : images.findIndex((file) => file.id === openId);
 
-  const open: OpenHandler = (file) => setOpenId(file.id);
+  const interaction: Interaction = {
+    pending,
+    armed,
+    onOpen: (file) => setOpenId(file.id),
+    onPlace,
+    onUnassign,
+  };
 
   return (
     <div className="mt-8 space-y-10">
@@ -41,10 +97,10 @@ export function SlotGrid({ files }: { files: ProjectFile[] }) {
         </p>
       )}
 
-      <PreviewSection files={layout.preview} onOpen={open} />
+      <PreviewSection files={layout.preview} {...interaction} />
 
       {layout.slides.map((slide) => (
-        <SlideSection key={slide.number} slide={slide} onOpen={open} />
+        <SlideSection key={slide.number} slide={slide} {...interaction} />
       ))}
 
       <Button
@@ -67,7 +123,7 @@ export function SlotGrid({ files }: { files: ProjectFile[] }) {
                 badge={String(file.position)}
                 name={`Position ${file.position}`}
                 files={[file]}
-                onOpen={open}
+                onOpen={interaction.onOpen}
               />
             ))}
           </ul>
@@ -88,11 +144,12 @@ export function SlotGrid({ files }: { files: ProjectFile[] }) {
 
 function PreviewSection({
   files,
+  pending,
+  armed,
   onOpen,
-}: {
-  files: ProjectFile[];
-  onOpen: OpenHandler;
-}) {
+  onPlace,
+  onUnassign,
+}: Interaction & { files: ProjectFile[] }) {
   return (
     <section aria-labelledby="preview-heading">
       <h2 id="preview-heading" className="mb-3 text-sm font-semibold">
@@ -102,19 +159,32 @@ function PreviewSection({
         </span>
       </h2>
       <ul className={SLOT_GRID}>
-        {files.length === 0 ? (
-          <SlotTile badge="Preview" name="Preview" files={[]} onOpen={onOpen} />
-        ) : (
-          files.map((file) => (
-            <SlotTile
-              key={file.id}
-              badge="Preview"
-              name="Preview"
-              files={[file]}
-              onOpen={onOpen}
-            />
-          ))
-        )}
+        {files.map((file) => (
+          <SlotTile
+            key={file.id}
+            badge="Preview"
+            name="Preview"
+            files={[file]}
+            onOpen={onOpen}
+          />
+        ))}
+        {(pending.get(0) ?? []).map((item) => (
+          <PendingTile
+            key={item.id}
+            item={item}
+            badge="Preview"
+            name="Preview"
+            onUnassign={onUnassign}
+          />
+        ))}
+        {/* Always one empty tile left: several previews are allowed */}
+        <EmptySlotTile
+          position={0}
+          badge="Preview"
+          name="Preview"
+          armed={armed}
+          onPlace={onPlace}
+        />
       </ul>
     </section>
   );
@@ -122,12 +192,16 @@ function PreviewSection({
 
 function SlideSection({
   slide,
+  pending,
+  armed,
   onOpen,
-}: {
-  slide: Slide;
-  onOpen: OpenHandler;
-}) {
+  onPlace,
+  onUnassign,
+}: Interaction & { slide: Slide }) {
   const filled = slide.slots.filter((slot) => slot.files.length > 0).length;
+  const pendingCount = slide.slots.filter(
+    (slot) => slot.files.length === 0 && pending.has(slot.position),
+  ).length;
   const headingId = `slide-${slide.number}-heading`;
 
   return (
@@ -141,18 +215,48 @@ function SlideSection({
         </h2>
         <p className="text-xs text-neutral-500 dark:text-neutral-400">
           {filled} / {SLOTS_PER_SLIDE} filled
+          {pendingCount > 0 && ` · ${pendingCount} pending`}
         </p>
       </div>
       <ol className={SLOT_GRID}>
-        {slide.slots.map((slot) => (
-          <SlotTile
-            key={slot.position}
-            badge={String(slot.position)}
-            name={`Slot ${slot.position}`}
-            files={slot.files}
-            onOpen={onOpen}
-          />
-        ))}
+        {slide.slots.map((slot) => {
+          const name = `Slot ${slot.position}`;
+          const badge = String(slot.position);
+          const pendingHere = pending.get(slot.position)?.[0];
+
+          if (slot.files.length > 0) {
+            return (
+              <SlotTile
+                key={slot.position}
+                badge={badge}
+                name={name}
+                files={slot.files}
+                onOpen={onOpen}
+              />
+            );
+          }
+          if (pendingHere) {
+            return (
+              <PendingTile
+                key={slot.position}
+                item={pendingHere}
+                badge={badge}
+                name={name}
+                onUnassign={onUnassign}
+              />
+            );
+          }
+          return (
+            <EmptySlotTile
+              key={slot.position}
+              position={slot.position}
+              badge={badge}
+              name={name}
+              armed={armed}
+              onPlace={onPlace}
+            />
+          );
+        })}
       </ol>
     </section>
   );

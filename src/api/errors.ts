@@ -57,6 +57,7 @@ export function getApiErrorInfo(error: unknown): ApiErrorInfo {
     401: "Your session has expired. Please log in again.",
     403: "You are not allowed to do that.",
     404: serverMessage ?? "Not found.",
+    413: "The server rejected this file because it is too large.",
     429: "Too many attempts. Please wait a minute and try again.",
   };
 
