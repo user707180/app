@@ -1,12 +1,7 @@
-import {
-  useEffect,
-  useId,
-  useRef,
-  type KeyboardEvent,
-  type ReactNode,
-} from "react";
+import { useId, useRef, type ReactNode } from "react";
 import { Button } from "./Button";
 import { FormAlert } from "./FormAlert";
+import { useModal } from "./useModal";
 
 interface ConfirmDialogProps {
   title: string;
@@ -29,44 +24,18 @@ export function ConfirmDialog({
 }: ConfirmDialogProps) {
   const titleId = useId();
   const descriptionId = useId();
-  const dialogRef = useRef<HTMLDivElement>(null);
   const cancelRef = useRef<HTMLButtonElement>(null);
-
-  // Start on the SAFE button, and give focus back to whatever opened the dialog.
-  useEffect(() => {
-    const opener = document.activeElement as HTMLElement | null;
-    cancelRef.current?.focus();
-    return () => opener?.focus();
-  }, []);
-
-  function handleKeyDown(event: KeyboardEvent<HTMLDivElement>) {
-    if (event.key === "Escape" && !isLoading) {
-      event.stopPropagation();
-      onCancel();
-      return;
-    }
-    if (event.key !== "Tab") return;
-
-    // Keep Tab inside the dialog (there are only ever two buttons).
-    const buttons = dialogRef.current?.querySelectorAll<HTMLElement>(
-      "button:not([disabled])",
-    );
-    if (!buttons?.length) return;
-    const first = buttons[0];
-    const last = buttons[buttons.length - 1];
-    if (event.shiftKey && document.activeElement === first) {
-      event.preventDefault();
-      last?.focus();
-    } else if (!event.shiftKey && document.activeElement === last) {
-      event.preventDefault();
-      first?.focus();
-    }
-  }
+  // Start on the SAFE button; the hook handles Escape, Tab and focus restore.
+  const { dialogRef, onKeyDown } = useModal({
+    onClose: onCancel,
+    canClose: !isLoading,
+    initialFocusRef: cancelRef,
+  });
 
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
-      onKeyDown={handleKeyDown}
+      onKeyDown={onKeyDown}
       onMouseDown={(event) => {
         // A click on the dark backdrop (not the dialog itself) cancels.
         if (event.target === event.currentTarget && !isLoading) onCancel();
