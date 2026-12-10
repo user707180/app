@@ -14,3 +14,11 @@ export function positionFromDropId(id: string): number | null {
   const position = Number(match[1]);
   return position >= 1 && position <= MAX_SLOT_POSITION ? position : null;
 }
+
+/** Drag id of an uploaded image (tray images use "staged-N"). */
+export const fileDragId = (fileId: number) => `file-${fileId}`;
+
+export function fileIdFromDragId(id: string): number | null {
+  const match = /^file-(\d+)$/.exec(id);
+  return match ? Number(match[1]) : null;
+}

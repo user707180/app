@@ -9,12 +9,14 @@ import {
 } from "../projects/PageStates";
 import { ProjectForm } from "../projects/ProjectForm";
 import { useProject, useUpdateProject } from "../projects/queries";
+import { useDocumentTitle } from "../hooks/useDocumentTitle";
 
 export default function EditProjectPage() {
   const { url = "" } = useParams();
   const navigate = useNavigate();
   const { data: project, error, isPending, refetch } = useProject(url);
   const update = useUpdateProject();
+  useDocumentTitle(project ? `Edit ${project.name}` : "Edit project");
 
   if (isPending) return <BlockSkeleton />;
   if (!project) {

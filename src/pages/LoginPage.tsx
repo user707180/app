@@ -7,8 +7,10 @@ import { AuthLayout } from "../components/AuthLayout";
 import { Button } from "../components/Button";
 import { FormAlert } from "../components/FormAlert";
 import { TextField } from "../components/TextField";
+import { useDocumentTitle } from "../hooks/useDocumentTitle";
 
 export default function LoginPage() {
+  useDocumentTitle("Log in");
   const { login } = useAuth();
   const location = useLocation();
   const [email, setEmail] = useState("");

@@ -1,9 +1,11 @@
 import { Link } from "react-router";
 import { AuthLayout } from "../components/AuthLayout";
 import { LogoutButton } from "../components/LogoutButton";
+import { useDocumentTitle } from "../hooks/useDocumentTitle";
 
 /** Also reusable for API 403 responses in later stages. */
 export default function NotAllowedPage() {
+  useDocumentTitle("Not allowed");
   return (
     <AuthLayout
       title="Not allowed"

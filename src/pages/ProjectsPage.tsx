@@ -9,11 +9,13 @@ import { DeleteProjectDialog } from "../projects/DeleteProjectDialog";
 import { LoadError } from "../projects/PageStates";
 import { useProjectsPage } from "../projects/queries";
 import { formatDate, parsePage } from "../projects/utils";
+import { useDocumentTitle } from "../hooks/useDocumentTitle";
 
 const iconButton =
   "inline-flex size-8 items-center justify-center rounded-md text-neutral-500 transition-colors hover:bg-neutral-200 hover:text-neutral-900 focus-visible:outline-2 focus-visible:outline-neutral-900 dark:text-neutral-400 dark:hover:bg-neutral-800 dark:hover:text-white dark:focus-visible:outline-white";
 
 export default function ProjectsPage() {
+  useDocumentTitle("Projects");
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const page = parsePage(searchParams.get("page"));

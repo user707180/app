@@ -14,12 +14,14 @@ import {
 import { useProject } from "../projects/queries";
 import { ProjectImages } from "../projects/ProjectImages";
 import { formatDate, imageCountLabel } from "../projects/utils";
+import { useDocumentTitle } from "../hooks/useDocumentTitle";
 
 export default function ProjectDetailPage() {
   const { url = "" } = useParams();
   const navigate = useNavigate();
   const { data: project, error, isPending, refetch } = useProject(url);
   const [toDelete, setToDelete] = useState<Project | null>(null);
+  useDocumentTitle(project?.name);
 
   if (isPending) return <BlockSkeleton />;
   if (!project) {
