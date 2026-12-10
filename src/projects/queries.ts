@@ -11,7 +11,8 @@ import {
   listProjects,
   updateProject,
 } from "../api/projects";
-import type { Project, ProjectInput } from "../api/types";
+import type { Project, ProjectInput, ProjectFile } from "../api/types";
+import type { QueryClient } from "@tanstack/react-query";
 
 /** One place for cache keys, so invalidation can't drift out of sync. */
 export const projectKeys = {
@@ -86,5 +87,26 @@ export function useDeleteProject() {
       });
       void queryClient.invalidateQueries({ queryKey: projectKeys.lists });
     },
+  });
+}
+
+/** The API's order: position, then id. */
+export function sortFiles(files: readonly ProjectFile[]): ProjectFile[] {
+  return [...files].sort((a, b) => a.position - b.position || a.id - b.id);
+}
+
+/**
+ * Puts a just-uploaded file straight into the cached project, so it appears
+ * in its slot at once instead of after the next refetch.
+ */
+export function addFileToProjectCache(
+  queryClient: QueryClient,
+  projectUrl: string,
+  file: ProjectFile,
+): void {
+  queryClient.setQueryData<Project>(projectKeys.detail(projectUrl), (old) => {
+    if (!old || old.files.some((existing) => existing.id === file.id))
+      return old;
+    return { ...old, files: sortFiles([...old.files, file]) };
   });
 }

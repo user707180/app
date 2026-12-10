@@ -12,7 +12,7 @@ import {
   ProjectNotFound,
 } from "../projects/PageStates";
 import { useProject } from "../projects/queries";
-import { SlotGrid } from "../projects/SlotGrid";
+import { ProjectImages } from "../projects/ProjectImages";
 import { formatDate, imageCountLabel } from "../projects/utils";
 
 export default function ProjectDetailPage() {
@@ -63,7 +63,7 @@ export default function ProjectDetailPage() {
         {imageCountLabel(project.files.length)} · Updated{" "}
         {formatDate(project.updated_at)}
       </p>
-      <SlotGrid key={project.id} files={project.files} />
+      <ProjectImages key={project.id} project={project} />
 
       <DeleteProjectDialog
         project={toDelete}

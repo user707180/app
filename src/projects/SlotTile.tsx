@@ -15,18 +15,7 @@ interface SlotTileProps {
 export function SlotTile({ badge, name, files, onOpen }: SlotTileProps) {
   const [first] = files;
 
-  if (!first) {
-    return (
-      <li>
-        <div
-          className={`${SLOT_ASPECT} flex items-center justify-center rounded-md border border-dashed border-neutral-300 text-sm text-neutral-400 dark:border-neutral-700 dark:text-neutral-600`}
-        >
-          <span aria-hidden="true">{badge}</span>
-          <span className="sr-only">{name}, empty</span>
-        </div>
-      </li>
-    );
-  }
+  if (!first) return null; // empty slots are drawn by EmptySlotTile
 
   const extra = files.length - 1;
   return (
