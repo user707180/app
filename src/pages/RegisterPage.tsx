@@ -1,18 +1,23 @@
 import { useState } from "react";
+import { Link } from "react-router";
 import { getApiErrorInfo, type ApiErrorInfo } from "../api/errors";
 import { useAuth } from "../auth/useAuth";
+import {
+  USERNAME_HINT,
+  USERNAME_MAX_LENGTH,
+  validateUsername,
+} from "../auth/username";
 import { AuthLayout } from "../components/AuthLayout";
 import { Button } from "../components/Button";
 import { FormAlert } from "../components/FormAlert";
 import { TextField } from "../components/TextField";
-import { Link } from "react-router";
 import { useDocumentTitle } from "../hooks/useDocumentTitle";
 
 export default function RegisterPage() {
   useDocumentTitle("Create account");
   const { register } = useAuth();
   const [name, setName] = useState("");
-  const [email, setEmail] = useState("");
+  const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [passwordConfirmation, setPasswordConfirmation] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -20,13 +25,27 @@ export default function RegisterPage() {
 
   async function handleSubmit(event: { preventDefault: () => void }) {
     event.preventDefault();
+
+    // Check the username here first, so the user isn't told off by the server
+    // (and doesn't use up one of the 5 attempts per minute) for a typo.
+    const trimmed = username.trim();
+    const problem = validateUsername(trimmed);
+    if (problem) {
+      setError({
+        status: 422,
+        message: "Please check the highlighted fields.",
+        fieldErrors: { username: [problem] },
+      });
+      return;
+    }
+
     setSubmitting(true);
     setError(null);
     try {
       // The API logs the new user in straight away (it returns a token).
       await register({
-        name,
-        email,
+        name: name.trim(),
+        username: trimmed,
         password,
         password_confirmation: passwordConfirmation,
       });
@@ -53,13 +72,17 @@ export default function RegisterPage() {
           errors={fieldErrors.name}
         />
         <TextField
-          label="Email"
-          type="email"
-          autoComplete="email"
+          label="Username"
+          autoComplete="username"
+          autoCapitalize="none"
+          autoCorrect="off"
+          spellCheck={false}
           required
-          value={email}
-          onChange={(event) => setEmail(event.target.value)}
-          errors={fieldErrors.email}
+          maxLength={USERNAME_MAX_LENGTH}
+          value={username}
+          onChange={(event) => setUsername(event.target.value)}
+          errors={fieldErrors.username}
+          hint={USERNAME_HINT}
         />
         <TextField
           label="Password"

@@ -13,7 +13,7 @@ export default function LoginPage() {
   useDocumentTitle("Log in");
   const { login } = useAuth();
   const location = useLocation();
-  const [email, setEmail] = useState("");
+  const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<ApiErrorInfo | null>(null);
@@ -26,8 +26,10 @@ export default function LoginPage() {
     setSubmitting(true);
     setError(null);
     try {
+      // trim(): phone keyboards often add a trailing space after autocomplete.
+      // The server ignores case, so the username is sent as typed.
       // On success GuestOnly notices the new session and redirects.
-      await login({ email, password });
+      await login({ username: username.trim(), password });
     } catch (caught) {
       setError(getApiErrorInfo(caught));
     } finally {
@@ -36,7 +38,7 @@ export default function LoginPage() {
   }
 
   const fieldErrors = error?.fieldErrors ?? {};
-  // Wrong credentials arrive as a 422 on `email`; show that under the field
+  // Wrong credentials arrive as a 422 on `username`; show that under the field
   // rather than repeating it in a banner.
   const showAlert = error !== null && Object.keys(fieldErrors).length === 0;
 
@@ -48,13 +50,15 @@ export default function LoginPage() {
         )}
         {showAlert && <FormAlert message={error.message} />}
         <TextField
-          label="Email"
-          type="email"
-          autoComplete="email"
+          label="Username"
+          autoComplete="username"
+          autoCapitalize="none"
+          autoCorrect="off"
+          spellCheck={false}
           required
-          value={email}
-          onChange={(event) => setEmail(event.target.value)}
-          errors={fieldErrors.email}
+          value={username}
+          onChange={(event) => setUsername(event.target.value)}
+          errors={fieldErrors.username}
         />
         <TextField
           label="Password"

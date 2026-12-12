@@ -11,6 +11,7 @@ import ProjectDetailPage from "./pages/ProjectDetailPage";
 import ProjectsPage from "./pages/ProjectsPage";
 import RegisterPage from "./pages/RegisterPage";
 import WelcomePage from "./pages/WelcomePage";
+import UsersPage from "./pages/UsersPage";
 
 export function AppRoutes() {
   return (
@@ -34,6 +35,7 @@ export function AppRoutes() {
             <Route path="/projects/new" element={<NewProjectPage />} />
             <Route path="/projects/:url" element={<ProjectDetailPage />} />
             <Route path="/projects/:url/edit" element={<EditProjectPage />} />
+            <Route path="/users" element={<UsersPage />} />
           </Route>
         </Route>
       </Route>

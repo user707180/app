@@ -15,7 +15,7 @@ export default function WelcomePage() {
   return (
     <AuthLayout
       title={`Welcome, ${user.name}`}
-      subtitle={`You're signed in as ${user.email}.`}
+      subtitle={`You're signed in as ${user.username}.`}
     >
       <LogoutButton />
     </AuthLayout>

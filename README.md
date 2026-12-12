@@ -16,6 +16,7 @@ clicking or choosing files.
 - Batch upload with validation, progress, retry and cancel; images are never altered
 - Drag, click or type to place images; swap, replace and delete uploaded ones
 - Light, dark or system theme; usable on touch screens; keyboard accessible
+- Admin user list: change who is an admin (never your own role); sign in with a username
 
 ## Stack
 

@@ -3,6 +3,7 @@ import { clearToken, getToken } from "../auth/tokenStorage";
 
 let instance: AxiosInstance | undefined;
 let onUnauthorized: (() => void) | null = null;
+let onForbidden: (() => void) | null = null;
 
 /**
  * Builds an Axios instance for the given API base URL.
@@ -30,13 +31,14 @@ export function createApiClient(baseURL: string): AxiosInstance {
     (error: unknown) => {
       // Only react if we actually had a token. After the first 401 the token
       // is cleared, so parallel failing requests trigger this just once.
-      if (
-        axios.isAxiosError(error) &&
-        error.response?.status === 401 &&
-        getToken()
-      ) {
-        clearToken();
-        onUnauthorized?.();
+      if (axios.isAxiosError(error) && getToken()) {
+        const status = error.response?.status;
+        if (status === 401) {
+          clearToken();
+          onUnauthorized?.();
+        } else if (status === 403) {
+          onForbidden?.();
+        }
       }
       return Promise.reject(error);
     },
@@ -59,4 +61,9 @@ export function apiClient(): AxiosInstance {
 /** AuthProvider registers itself here to learn about expired sessions. */
 export function setUnauthorizedHandler(handler: (() => void) | null): void {
   onUnauthorized = handler;
+}
+
+/** AuthProvider registers here to re-check the user's role after a 403. */
+export function setForbiddenHandler(handler: (() => void) | null): void {
+  onForbidden = handler;
 }

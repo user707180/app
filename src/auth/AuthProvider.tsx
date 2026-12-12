@@ -3,6 +3,7 @@ import {
   useEffect,
   useMemo,
   useState,
+  useRef,
   type ReactNode,
 } from "react";
 import {
@@ -11,7 +12,7 @@ import {
   logout as logoutRequest,
   register as registerRequest,
 } from "../api/auth";
-import { setUnauthorizedHandler } from "../api/client";
+import { setUnauthorizedHandler, setForbiddenHandler } from "../api/client";
 import type { LoginPayload, RegisterPayload, User } from "../api/types";
 import {
   AuthContext,
@@ -41,6 +42,25 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     });
     return () => setUnauthorizedHandler(null);
   }, [queryClient]);
+
+  // A 403 can mean an admin was demoted while using the app (the server applies
+  // role changes immediately). Re-read who we are so the screens match.
+  const refreshing = useRef(false);
+  useEffect(() => {
+    setForbiddenHandler(() => {
+      if (refreshing.current) return;
+      refreshing.current = true;
+      fetchMe()
+        .then((me) => setUser((current) => (current ? me : current)))
+        .catch(() => {
+          // A 401 is handled by the client; anything else: keep what we have.
+        })
+        .finally(() => {
+          refreshing.current = false;
+        });
+    });
+    return () => setForbiddenHandler(null);
+  }, []);
 
   // On first load, restore the session from the stored token.
   useEffect(() => {

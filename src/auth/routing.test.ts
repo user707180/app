@@ -6,18 +6,8 @@ import {
   resolvePostLoginPath,
 } from "./routing";
 
-const admin: User = {
-  id: 1,
-  name: "Ada",
-  email: "ada@example.com",
-  role: "admin",
-};
-const member: User = {
-  id: 2,
-  name: "Jane",
-  email: "jane@example.com",
-  role: "user",
-};
+const admin: User = { id: 1, name: "Ada", username: "ada", role: "admin" };
+const member: User = { id: 2, name: "Jane", username: "jane", role: "user" };
 
 describe("homePathFor", () => {
   it("sends each role to its own start page", () => {
