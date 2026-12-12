@@ -5,7 +5,7 @@ import type { FakeHandler } from "./fakeApi";
 export const adminUser: User = {
   id: 1,
   name: "Ada Admin",
-  email: "ada@example.com",
+  username: "ada",
   role: "admin",
 };
 
@@ -39,8 +39,8 @@ export function makeProject(overrides: Partial<Project> = {}): Project {
   };
 }
 
-/** Wraps projects in Laravel's pagination envelope. */
-export function paginated(items: Project[], page = 1, lastPage = 1) {
+/** Wraps items in Laravel's pagination envelope. */
+export function paginated<T>(items: T[], page = 1, lastPage = 1) {
   return {
     data: items,
     links: { first: null, last: null, prev: null, next: null },

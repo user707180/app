@@ -3,7 +3,8 @@ export type Role = "admin" | "user";
 export interface User {
   id: number;
   name: string;
-  email: string;
+  /** Lowercase, 3 to 30 characters: letters, digits, underscore. */
+  username: string;
   role: Role;
 }
 
@@ -60,13 +61,13 @@ export interface AuthResponse {
 }
 
 export interface LoginPayload {
-  email: string;
+  username: string;
   password: string;
 }
 
 export interface RegisterPayload {
   name: string;
-  email: string;
+  username: string;
   password: string;
   password_confirmation: string;
 }

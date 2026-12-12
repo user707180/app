@@ -5,7 +5,11 @@ import {
 } from "axios";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { getToken, setToken } from "../auth/tokenStorage";
-import { createApiClient, setUnauthorizedHandler } from "./client";
+import {
+  createApiClient,
+  setForbiddenHandler,
+  setUnauthorizedHandler,
+} from "./client";
 
 /** A fake network layer: no real requests, full control over the status. */
 function fakeAdapter(
@@ -30,7 +34,10 @@ function fakeAdapter(
 
 describe("api client", () => {
   beforeEach(() => localStorage.clear());
-  afterEach(() => setUnauthorizedHandler(null));
+  afterEach(() => {
+    setUnauthorizedHandler(null);
+    setForbiddenHandler(null);
+  });
 
   it("sends no Authorization header when logged out", async () => {
     let header: unknown;
@@ -84,5 +91,27 @@ describe("api client", () => {
 
     await expect(client.post("/projects", {})).rejects.toThrow();
     expect(getToken()).toBe("valid");
+  });
+
+  it("reports a 403 while logged in, and keeps the session", async () => {
+    setToken("valid");
+    const handler = vi.fn();
+    setForbiddenHandler(handler);
+    const client = createApiClient("https://api.test/api/v1");
+    client.defaults.adapter = fakeAdapter(403);
+
+    await expect(client.post("/projects", {})).rejects.toThrow();
+    expect(handler).toHaveBeenCalledTimes(1);
+    expect(getToken()).toBe("valid"); // a 403 is not a logout
+  });
+
+  it("ignores a 403 when there was no token", async () => {
+    const handler = vi.fn();
+    setForbiddenHandler(handler);
+    const client = createApiClient("https://api.test/api/v1");
+    client.defaults.adapter = fakeAdapter(403);
+
+    await expect(client.get("/users")).rejects.toThrow();
+    expect(handler).not.toHaveBeenCalled();
   });
 });
